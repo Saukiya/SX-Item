@@ -3,6 +3,7 @@ package github.saukiya.tools.nms;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.EquipmentSlotGroup;
@@ -123,11 +124,18 @@ public class ItemUtil_v1_21_R1 extends ItemUtil {
     }
 
     public AttributeModifier getAttributeModifier(AttributeData data) {
+        // SX 的 HAND 指主手；Bukkit 的 HAND 组则同时匹配主、副手。
+        String slot = data.getSlotNBT();
+        if (slot == null) slot = data.getSlot();
+        EquipmentSlotGroup group = slot == null ? EquipmentSlotGroup.ANY : EquipmentSlotGroup.getByName(slot);
+        NamespacedKey attribute = getAttribute(data).getKey();
+        // 同一属性在不同装备槽上必须能独立卸下，不能共用属性本身的 ID。
+        NamespacedKey id = new NamespacedKey("sxitem", attribute.getNamespace() + "/" + attribute.getKey() + "/" + group);
         return new AttributeModifier(
-                getAttribute(data).getKey(),
+                id,
                 data.getAmount(),
                 AttributeModifier.Operation.values()[data.getOperation()],
-                EquipmentSlotGroup.getByName(data.getSlot())
+                group
         );
     }
 }
